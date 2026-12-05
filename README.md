@@ -14,11 +14,14 @@ There are multiple possible entrypoints:
   - `GET  /shop/items`
   - `GET  /shop/heroes/{name}`
   - `POST /shop/purchases` with `{ "heroName": "Aria", "itemId": "healing-potion", "quantity": 2 }`
-- MCP Server (Streamable HTTP at `/mcp`)
-  - `list_items`, `get_hero`, `buy_item`
+- Bulk order file (CSV) — a guild quartermaster submits many purchases at once
+  - `heroName,itemId,quantity` header, one purchase per line
+  - every file in `orders/` (relative to the project root) is processed on each startup; files are not moved or marked as processed
 
 ## Running
 ```
 ./mvnw spring-boot:run
 ```
-The HTTP server and the MCP server both listen on `http://localhost:8080`.
+The HTTP Web server listens on `http://localhost:8080`.
+
+Once the application is ready, the bulk order files in `orders/` are processed on a background thread, so the web server is never blocked. The result of each line is logged. Disable it with `--shop.orders.import-on-startup=false`.
