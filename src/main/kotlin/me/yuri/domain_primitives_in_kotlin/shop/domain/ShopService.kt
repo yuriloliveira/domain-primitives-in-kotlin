@@ -16,6 +16,12 @@ class ShopService(private val repository: ShopRepository) {
     fun getHero(name: String): Hero =
         repository.findHero(name) ?: Hero(name = name, gold = STARTING_GOLD, inventory = emptyMap())
 
+    /**
+     * Records the order as processed. Returns false if it already was, in which case
+     * none of its purchases must be made again.
+     */
+    fun claimOrder(orderId: String): Boolean = repository.claimOrder(orderId)
+
     @Transactional
     fun buyItem(heroName: String, itemId: String, quantity: Int): Receipt {
         val item = repository.findItem(itemId) ?: throw NoSuchElementException("Item not found: $itemId")

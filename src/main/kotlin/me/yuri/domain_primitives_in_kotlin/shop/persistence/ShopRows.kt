@@ -38,3 +38,9 @@ data class PurchaseRow(
     val quantity: Int,
     val total: Int,
 )
+
+/** processed_at is left out, so the database fills it in. */
+@Table("PROCESSED_ORDER")
+data class ProcessedOrderRow(
+    @Id val orderId: String,
+)

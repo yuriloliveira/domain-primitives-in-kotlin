@@ -51,3 +51,22 @@ interface HeroRepository : Repository<HeroRow, String> {
 }
 
 interface PurchaseRepository : CrudRepository<PurchaseRow, Long>
+
+interface ProcessedOrderRepository : Repository<ProcessedOrderRow, String> {
+
+    /**
+     * Records the order as processed, unless it already is. Returns the number of rows inserted:
+     * 1 for the first claim, 0 if the order was already processed.
+     * The primary key keeps two concurrent claims of the same order from both succeeding.
+     */
+    @Modifying
+    @Query(
+        """
+        MERGE INTO processed_order p
+        USING (VALUES (CAST(:orderId AS VARCHAR(50)))) AS s (order_id)
+        ON p.order_id = s.order_id
+        WHEN NOT MATCHED THEN INSERT (order_id) VALUES (s.order_id)
+        """
+    )
+    fun claim(orderId: String): Int
+}

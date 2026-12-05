@@ -10,38 +10,61 @@ import org.springframework.transaction.annotation.Transactional
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 
 @SpringBootTest
 @ActiveProfiles("test")
 @Transactional // every test is rolled back, so tests don't see each other's purchases
-class BulkOrderImporterTest(@Autowired shop: ShopService) {
+class BulkOrderImporterTest(@Autowired private val shop: ShopService) {
 
     private val importer = BulkOrderImporter(shop)
 
     @Test
-    fun `buys every valid line, skipping the header and blank lines`(@TempDir dir: Path) {
-        val file = csv(dir, "heroName,itemId,quantity", "Aria,healing-potion,2", "", "Aria,iron-sword,1")
+    fun `buys every valid line, skipping the order id, the header and blank lines`(@TempDir dir: Path) {
+        val file = csv(dir, "orderId=order-1", "heroName,itemId,quantity", "Aria,healing-potion,2", "", "Aria,iron-sword,1")
 
-        val results = importer.import(file)
+        val result = assertIs<OrderImportResult.Placed>(importer.import(file))
 
-        assertEquals(2, results.size)
-        val first = assertIs<OrderLineResult.Purchased>(results[0])
-        assertEquals(2, first.lineNumber)
+        assertEquals("order-1", result.orderId)
+        assertEquals(2, result.lines.size)
+        val first = assertIs<OrderLineResult.Purchased>(result.lines[0])
+        assertEquals(3, first.lineNumber)
         assertEquals(100, first.receipt.total)
-        val second = assertIs<OrderLineResult.Purchased>(results[1])
-        assertEquals(4, second.lineNumber)
+        val second = assertIs<OrderLineResult.Purchased>(result.lines[1])
+        assertEquals(5, second.lineNumber)
         assertEquals("iron-sword", second.receipt.itemId)
     }
 
     @Test
     fun `rejects a line that cannot be processed without stopping the import`(@TempDir dir: Path) {
-        val file = csv(dir, "heroName,itemId,quantity", "Aria,healing-potion", "Aria,healing-potion,1")
+        val file = csv(dir, "orderId=order-1", "heroName,itemId,quantity", "Aria,healing-potion", "Aria,healing-potion,1")
 
-        val results = importer.import(file)
+        val result = assertIs<OrderImportResult.Placed>(importer.import(file))
 
-        assertIs<OrderLineResult.Rejected>(results[0])
-        assertIs<OrderLineResult.Purchased>(results[1])
+        assertIs<OrderLineResult.Rejected>(result.lines[0])
+        assertIs<OrderLineResult.Purchased>(result.lines[1])
+    }
+
+    @Test
+    fun `places an order only once, even from another file`(@TempDir dir: Path) {
+        val file = csv(dir, "orderId=order-1", "heroName,itemId,quantity", "Aria,healing-potion,2")
+        val copy = Files.copy(file, dir.resolve("copy.csv"))
+
+        assertIs<OrderImportResult.Placed>(importer.import(file))
+        assertEquals(OrderImportResult.AlreadyProcessed("order-1"), importer.import(file))
+        assertEquals(OrderImportResult.AlreadyProcessed("order-1"), importer.import(copy))
+
+        assertEquals(mapOf("healing-potion" to 2), shop.getHero("Aria").inventory)
+    }
+
+    @Test
+    fun `rejects a file without an order id and buys nothing`(@TempDir dir: Path) {
+        val file = csv(dir, "heroName,itemId,quantity", "Aria,healing-potion,2")
+
+        assertFailsWith<IllegalArgumentException> { importer.import(file) }
+
+        assertEquals(emptyMap(), shop.getHero("Aria").inventory)
     }
 
     private fun csv(dir: Path, vararg lines: String): Path =

@@ -36,6 +36,10 @@ class BulkOrderImportRunner(private val folderImporter: BulkOrderFolderImporter)
 
     private fun report(file: OrderFileResult) {
         log.info("--- {} ---", file.fileName)
+        if (file.alreadyProcessed) {
+            log.info("SKIPPED: order {} was already processed", file.orderId)
+            return
+        }
         file.error?.let { log.warn("could not read the file: {}", it) }
         file.lines.forEach { line ->
             when (line) {
@@ -46,6 +50,6 @@ class BulkOrderImportRunner(private val folderImporter: BulkOrderFolderImporter)
                     log.warn("line {}: REJECTED {}", line.lineNumber, line.reason)
             }
         }
-        log.info("{}: {}", if (file.succeeded) "SUCCESS" else "FAILED", file.fileName)
+        log.info("{}: {} (order {})", if (file.succeeded) "SUCCESS" else "FAILED", file.fileName, file.orderId)
     }
 }

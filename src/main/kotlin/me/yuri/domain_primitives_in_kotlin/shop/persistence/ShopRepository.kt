@@ -10,6 +10,7 @@ class ShopRepository(
     private val items: ItemRepository,
     private val heroes: HeroRepository,
     private val purchases: PurchaseRepository,
+    private val processedOrders: ProcessedOrderRepository,
 ) {
 
     fun findAllItems(): List<Item> = items.findAllByOrderByPrice().map { it.toDomain() }
@@ -29,6 +30,9 @@ class ShopRepository(
     fun recordPurchase(heroName: String, itemId: String, quantity: Int, total: Int) {
         purchases.save(PurchaseRow(heroName = heroName, itemId = itemId, quantity = quantity, total = total))
     }
+
+    /** Returns true if the order was not processed before and is now recorded as processed. */
+    fun claimOrder(orderId: String): Boolean = processedOrders.claim(orderId) == 1
 
     private fun ItemRow.toDomain() = Item(id = id, name = name, price = price)
 

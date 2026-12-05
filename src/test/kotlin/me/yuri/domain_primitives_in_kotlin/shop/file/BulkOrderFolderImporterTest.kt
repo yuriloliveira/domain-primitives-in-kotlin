@@ -28,8 +28,8 @@ class BulkOrderFolderImporterTest(@Autowired private val shop: ShopService) {
 
     @Test
     fun `processes every file in the folder and ignores hidden files`() {
-        drop("a.csv", "heroName,itemId,quantity", "Aria,healing-potion,1")
-        drop("b.csv", "heroName,itemId,quantity", "Aria,healing-potion,not-a-number")
+        drop("a.csv", "orderId=order-a", "heroName,itemId,quantity", "Aria,healing-potion,1")
+        drop("b.csv", "orderId=order-b", "heroName,itemId,quantity", "Aria,healing-potion,not-a-number")
         drop(".gitkeep")
 
         val results = folderImporter.importAll()
@@ -40,15 +40,29 @@ class BulkOrderFolderImporterTest(@Autowired private val shop: ShopService) {
     }
 
     @Test
-    fun `leaves the files in place, so they are processed again on every run`() {
+    fun `leaves the files in place, but places each order only once`() {
+        drop("orders.csv", "orderId=order-1", "heroName,itemId,quantity", "Aria,healing-potion,2")
+
+        val first = folderImporter.importAll().single()
+        val second = folderImporter.importAll().single()
+
+        assertTrue(first.succeeded)
+        assertFalse(first.alreadyProcessed)
+        assertTrue(second.alreadyProcessed)
+        assertEquals(emptyList(), second.lines)
+        assertTrue(ordersDirectory.resolve("orders.csv").exists())
+        assertEquals(mapOf("healing-potion" to 2), shop.getHero("Aria").inventory)
+    }
+
+    @Test
+    fun `reports a file without a valid order id as an error`() {
         drop("orders.csv", "heroName,itemId,quantity", "Aria,healing-potion,2")
 
-        val first = folderImporter.importAll()
-        val second = folderImporter.importAll()
+        val result = folderImporter.importAll().single()
 
-        assertTrue(first.single().succeeded)
-        assertTrue(second.single().succeeded)
-        assertTrue(ordersDirectory.resolve("orders.csv").exists())
+        assertFalse(result.succeeded)
+        assertTrue(result.error.orEmpty().contains("orderId="))
+        assertEquals(emptyMap(), shop.getHero("Aria").inventory)
     }
 
     private fun drop(name: String, vararg lines: String) {
