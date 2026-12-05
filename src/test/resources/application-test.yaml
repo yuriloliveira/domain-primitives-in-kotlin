@@ -1,0 +1,12 @@
+spring:
+  datasource:
+    # Tests never touch ./data: they use an in-memory database.
+    url: jdbc:h2:mem:shop-test;DB_CLOSE_DELAY=-1
+  h2:
+    console:
+      enabled: false
+
+shop:
+  orders:
+    # Don't process the real files in ./orders while running the tests.
+    import-on-startup: false

@@ -1,0 +1,58 @@
+package me.yuri.domain_primitives_in_kotlin.shop.domain
+
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.jdbc.core.simple.JdbcClient
+import org.springframework.test.context.ActiveProfiles
+import org.springframework.transaction.annotation.Transactional
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+
+@SpringBootTest
+@ActiveProfiles("test")
+@Transactional // every test is rolled back, so tests don't see each other's purchases
+class ShopServiceTest(
+    @Autowired private val shop: ShopService,
+    @Autowired private val jdbc: JdbcClient,
+) {
+
+    @Test
+    fun `lists the catalog stored in the database`() {
+        assertEquals(listOf("healing-potion", "iron-sword", "dragon-shield"), shop.listItems().map { it.id })
+    }
+
+    @Test
+    fun `buying spends the hero's gold and adds the item to the inventory`() {
+        shop.buyItem("Aria", "healing-potion", 2)
+        val receipt = shop.buyItem("Aria", "healing-potion", 1)
+
+        assertEquals(50, receipt.total)
+        assertEquals(850, receipt.goldLeft)
+        assertEquals(Hero("Aria", 850, mapOf("healing-potion" to 3)), shop.getHero("Aria"))
+        assertEquals(2, purchasesOf("Aria"))
+    }
+
+    @Test
+    fun `a new hero gets the starting gold and is stored on their first purchase`() {
+        assertEquals(Hero("Dax", STARTING_GOLD, emptyMap()), shop.getHero("Dax"))
+
+        shop.buyItem("Dax", "iron-sword", 1)
+
+        assertEquals(Hero("Dax", 700, mapOf("iron-sword" to 1)), shop.getHero("Dax"))
+    }
+
+    @Test
+    fun `buying an unknown item fails and stores nothing`() {
+        assertFailsWith<NoSuchElementException> { shop.buyItem("Dax", "unknown-item", 1) }
+
+        assertEquals(Hero("Dax", STARTING_GOLD, emptyMap()), shop.getHero("Dax"))
+        assertEquals(0, purchasesOf("Dax"))
+    }
+
+    private fun purchasesOf(heroName: String): Int =
+        jdbc.sql("SELECT COUNT(*) FROM purchase WHERE hero_name = :name")
+            .param("name", heroName)
+            .query(Int::class.javaObjectType)
+            .single()
+}

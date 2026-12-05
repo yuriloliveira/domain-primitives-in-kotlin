@@ -3,14 +3,21 @@ package me.yuri.domain_primitives_in_kotlin.shop.file
 import me.yuri.domain_primitives_in_kotlin.shop.domain.ShopService
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.test.context.ActiveProfiles
+import org.springframework.transaction.annotation.Transactional
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
-class BulkOrderImporterTest {
+@SpringBootTest
+@ActiveProfiles("test")
+@Transactional // every test is rolled back, so tests don't see each other's purchases
+class BulkOrderImporterTest(@Autowired shop: ShopService) {
 
-    private val importer = BulkOrderImporter(ShopService())
+    private val importer = BulkOrderImporter(shop)
 
     @Test
     fun `buys every valid line, skipping the header and blank lines`(@TempDir dir: Path) {

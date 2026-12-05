@@ -3,6 +3,10 @@ package me.yuri.domain_primitives_in_kotlin.shop.file
 import me.yuri.domain_primitives_in_kotlin.shop.domain.ShopService
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.test.context.ActiveProfiles
+import org.springframework.transaction.annotation.Transactional
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.exists
@@ -10,13 +14,16 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-class BulkOrderFolderImporterTest {
+@SpringBootTest
+@ActiveProfiles("test")
+@Transactional // every test is rolled back, so tests don't see each other's purchases
+class BulkOrderFolderImporterTest(@Autowired private val shop: ShopService) {
 
     @TempDir
     lateinit var ordersDirectory: Path
 
     private val folderImporter by lazy {
-        BulkOrderFolderImporter(BulkOrderImporter(ShopService()), ordersDirectory.toString())
+        BulkOrderFolderImporter(BulkOrderImporter(shop), ordersDirectory.toString())
     }
 
     @Test
@@ -39,7 +46,8 @@ class BulkOrderFolderImporterTest {
         val first = folderImporter.importAll()
         val second = folderImporter.importAll()
 
-        assertEquals(first, second)
+        assertTrue(first.single().succeeded)
+        assertTrue(second.single().succeeded)
         assertTrue(ordersDirectory.resolve("orders.csv").exists())
     }
 

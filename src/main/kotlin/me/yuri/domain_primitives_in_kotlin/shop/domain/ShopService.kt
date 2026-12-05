@@ -1,31 +1,38 @@
 package me.yuri.domain_primitives_in_kotlin.shop.domain
 
+import me.yuri.domain_primitives_in_kotlin.shop.persistence.ShopRepository
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+
+/** Every hero starts with this much gold the first time they visit the shop. */
+const val STARTING_GOLD = 1_000
 
 @Service
-class ShopService {
+class ShopService(private val repository: ShopRepository) {
 
-    private val catalog = listOf(
-        Item(id = "healing-potion", name = "Healing Potion", price = 50),
-        Item(id = "iron-sword", name = "Iron Sword", price = 300),
-        Item(id = "dragon-shield", name = "Dragon Shield", price = 5_000),
-    )
+    fun listItems(): List<Item> = repository.findAllItems()
 
-    fun listItems(): List<Item> = catalog
-
+    /** A hero who never bought anything is not stored yet, but still has their starting gold. */
     fun getHero(name: String): Hero =
-        Hero(name = name, gold = 1_000, inventory = emptyMap())
+        repository.findHero(name) ?: Hero(name = name, gold = STARTING_GOLD, inventory = emptyMap())
 
+    @Transactional
     fun buyItem(heroName: String, itemId: String, quantity: Int): Receipt {
-        val hero = getHero(heroName)
-        val item = catalog.first { it.id == itemId }
+        val item = repository.findItem(itemId) ?: throw NoSuchElementException("Item not found: $itemId")
         val total = item.price * quantity
+
+        repository.createHeroIfMissing(heroName, STARTING_GOLD)
+        repository.spendGold(heroName, total)
+        repository.addToInventory(heroName, item.id, quantity)
+        repository.recordPurchase(heroName, item.id, quantity, total)
+
+        val hero = checkNotNull(repository.findHero(heroName))
         return Receipt(
             hero = hero.name,
             itemId = item.id,
             quantity = quantity,
             total = total,
-            goldLeft = hero.gold - total,
+            goldLeft = hero.gold,
         )
     }
 }

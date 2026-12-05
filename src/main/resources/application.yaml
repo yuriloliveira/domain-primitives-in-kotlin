@@ -1,3 +1,12 @@
 spring:
   application:
     name: domain-primitives-in-kotlin
+  datasource:
+    # File mode: data is kept in ./data/shop.mv.db between restarts. Delete ./data to start fresh.
+    # AUTO_SERVER lets other tools (e.g. IntelliJ) open the database while the application is running.
+    url: jdbc:h2:file:./data/shop;AUTO_SERVER=TRUE
+    username: sa
+    password:
+  h2:
+    console:
+      enabled: true # http://localhost:8080/h2-console (same JDBC URL, user and password as above)

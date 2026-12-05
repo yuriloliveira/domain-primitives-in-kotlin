@@ -7,7 +7,7 @@ A **fantasy RPG item shop**. Heroes browse the shop and spend their gold on poti
 - show a hero's gold and inventory;
 - buy an item for a hero.
 
-The implementation is a dummy for now: a hardcoded catalog and hero, no persistence.
+Data (catalog, heroes, inventories and purchases) is stored in a local H2 database. A hero who never bought anything starts with 1000 gold and is stored on their first purchase.
 
 There are multiple possible entrypoints:
 - HTTP Web server
@@ -25,3 +25,12 @@ There are multiple possible entrypoints:
 The HTTP Web server listens on `http://localhost:8080`.
 
 Once the application is ready, the bulk order files in `orders/` are processed on a background thread, so the web server is never blocked. The result of each line is logged. Disable it with `--shop.orders.import-on-startup=false`.
+
+## Database
+A local [H2](https://h2database.com) database in file mode, so no installation is needed on any OS, and data is kept between restarts.
+- Stored in `data/shop.mv.db` (relative to the project root; ignored by git).
+- Schema and seed data are Flyway migrations in `src/main/resources/db/migration`, applied on the first start.
+- Browse it at `http://localhost:8080/h2-console` with JDBC URL `jdbc:h2:file:./data/shop;AUTO_SERVER=TRUE`, user `sa` and an empty password, or from IntelliJ while the application is running.
+- To start fresh, stop the application and delete the `data/` folder.
+
+Tests use an in-memory database instead (`src/test/resources/application-test.yaml`), so they never touch `data/`.
