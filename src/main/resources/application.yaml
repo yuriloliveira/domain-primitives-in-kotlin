@@ -1,9 +1,3 @@
 spring:
   application:
     name: domain-primitives-in-kotlin
-  ai:
-    mcp:
-      server:
-        name: rpg-item-shop
-        version: 0.0.1
-        protocol: STREAMABLE
