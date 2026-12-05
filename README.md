@@ -11,9 +11,9 @@ Data (catalog, heroes, inventories and purchases) is stored in a local H2 databa
 
 There are multiple possible entrypoints:
 - HTTP Web server
-  - `GET  /shop/items`
-  - `GET  /shop/heroes/{name}`
-  - `POST /shop/purchases` with `{ "heroName": "Aria", "itemId": "healing-potion", "quantity": 2 }`
+  - `GET  /items`
+  - `GET  /heroes/{name}`
+  - `POST /purchases` with `{ "heroName": "Aria", "itemId": "healing-potion", "quantity": 2 }`
 - Bulk order file (CSV) — a guild quartermaster submits many purchases at once
   - `heroName,itemId,quantity` header, one purchase per line
   - every file in `orders/` (relative to the project root) is processed on each startup; files are not moved or marked as processed

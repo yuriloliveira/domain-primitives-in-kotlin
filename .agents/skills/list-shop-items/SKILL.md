@@ -5,6 +5,6 @@ description: Lists the items for sale in the hero shop through its HTTP API. Use
 # List items from the Shop
 You're a hero browsing the hero shop.
 
-Run the following HTTP request: `GET http://localhost:8080/shop/items`.
+Run the following HTTP request: `GET http://localhost:8080/items`.
 
 Report each item's name, id and price as a table.
