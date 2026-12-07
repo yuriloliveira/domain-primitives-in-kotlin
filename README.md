@@ -32,11 +32,11 @@ There are multiple possible entrypoints:
   - an order is recorded as processed before its purchases, so a partly rejected order is never retried (that would buy its accepted lines twice)
 
 ### Business rules
-1. Heroes choose their own names. The name of a hero is case-insensitive and can only contain letters.
+1. Heroes choose their own names. The name of a hero is case-insensitive, can only contain letters and must have at least 3 letters.
 2. A hero is registered the first time they deposit gold or buy something from the shop.
 3. Item and Gold amounts can never be negative.
 4. Item identifiers can contain letters, numbers and hyphens only.
-5. Passwords are case-insensitive and can only contain letters and spaces.
+5. Passwords are case-insensitive and can only contain letters and spaces. They must contain at least one word of at least 4 letters.
 6. All bulk orders of the day for a group (e.g., guild) must be placed into a single file.
 
 ## Packages

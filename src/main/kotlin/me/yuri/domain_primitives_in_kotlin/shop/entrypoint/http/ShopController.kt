@@ -1,7 +1,9 @@
 package me.yuri.domain_primitives_in_kotlin.shop.entrypoint.http
 
-import jakarta.validation.Valid
-import me.yuri.domain_primitives_in_kotlin.shop.domain.*
+import me.yuri.domain_primitives_in_kotlin.shop.domain.Hero
+import me.yuri.domain_primitives_in_kotlin.shop.domain.Item
+import me.yuri.domain_primitives_in_kotlin.shop.domain.Receipt
+import me.yuri.domain_primitives_in_kotlin.shop.domain.WrongPasswordException
 import me.yuri.domain_primitives_in_kotlin.shop.usecase.BuyItem
 import me.yuri.domain_primitives_in_kotlin.shop.usecase.DepositGold
 import me.yuri.domain_primitives_in_kotlin.shop.usecase.GetHero
@@ -9,7 +11,12 @@ import me.yuri.domain_primitives_in_kotlin.shop.usecase.ListItems
 import me.yuri.domain_primitives_in_kotlin.shop.usecase.WithdrawGold
 import org.springframework.http.HttpStatus
 import org.springframework.http.ProblemDetail
-import org.springframework.web.bind.annotation.*
+import org.springframework.web.bind.annotation.ExceptionHandler
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RestController
 
 data class PurchaseRequest(
     val heroName: String,
@@ -45,7 +52,7 @@ class ShopController(
     fun getHero(@PathVariable name: String): Hero = getHero.invoke(name)
 
     @PostMapping("/purchases")
-    fun buyItem(@Valid @RequestBody request: PurchaseRequest): Receipt =
+    fun buyItem(@RequestBody request: PurchaseRequest): Receipt =
         buyItem.invoke(request.heroName, request.password, request.itemId, request.quantity)
 
     @PostMapping("/deposits")
