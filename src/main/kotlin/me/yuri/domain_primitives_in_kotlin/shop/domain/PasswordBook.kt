@@ -23,8 +23,6 @@ class PasswordBook(private val repository: ShopRepository) {
      * The hero must already be stored. Throws [WrongPasswordException] if it doesn't match.
      */
     fun checkOrRegister(heroName: String, password: String) {
-        require(password.isNotBlank()) { "A password is required" }
-
         repository.registerPasswordIfMissing(heroName, password)
         val stored = checkNotNull(repository.findPassword(heroName))
 

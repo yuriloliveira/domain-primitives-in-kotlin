@@ -16,15 +16,24 @@ Every purchase through the HTTP API needs the hero's password, a word or a small
 - bulk orders need no password: the quartermaster places them on the heroes' behalf, and they neither check nor register one;
 - passwords are stored as plain text for now, and are never returned by `GET /heroes/{name}`.
 
+### Entrypoints
 There are multiple possible entrypoints:
 - HTTP Web server
   - `GET  /items`
   - `GET  /heroes/{name}`
   - `POST /purchases` with `{ "heroName": "Aria", "password": "silver moon", "itemId": "healing-potion", "quantity": 2 }` (a wrong password gets `403 Forbidden`)
 - Bulk order file (CSV) — a guild quartermaster submits many purchases at once
-  - first line `orderId=<id>`, then a `heroName,itemId,quantity` header, one purchase per line
+  - first line `orderId=<id>`, named after the day and the group, e.g. `orderId=2026-12-01-guild-supplies` (see business rule 6), then a `heroName,itemId,quantity` header, one purchase per line
   - every file in `orders/` (relative to the project root) is read on each startup and left in place, but each order is placed only once: an order whose id was already processed is skipped, whatever the file name
   - an order is recorded as processed before its purchases, so a partly rejected order is never retried (that would buy its accepted lines twice)
+
+### Business rules
+1. Heroes choose their own names. The name of a hero is case-insensitive and can only contain letters.
+2. A hero is registered the first time they buy something from the shop.
+3. Item and Gold amounts can never be negative.
+4. Item identifiers can contain letters, numbers and hyphens only.
+5. Passwords are case-insensitive and can only contain letters and spaces.
+6. All bulk orders of the day for a group (e.g., guild) must be placed into a single file.
 
 ## Running
 ```

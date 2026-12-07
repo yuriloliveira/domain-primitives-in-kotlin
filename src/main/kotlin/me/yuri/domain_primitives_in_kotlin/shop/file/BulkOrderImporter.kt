@@ -28,7 +28,7 @@ sealed interface OrderImportResult {
  *
  * Expected format (the order id first, then the header):
  * ```
- * orderId=2026-12-guild-supplies
+ * orderId=2026-12-01-guild-supplies
  * heroName,itemId,quantity
  * Aria,healing-potion,2
  * ```

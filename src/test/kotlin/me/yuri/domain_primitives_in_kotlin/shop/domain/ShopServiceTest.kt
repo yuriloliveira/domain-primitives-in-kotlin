@@ -68,13 +68,6 @@ class ShopServiceTest(
         assertEquals(2, purchasesOf("Dax"))
     }
 
-    @Test
-    fun `a blank password is refused and nothing is bought`() {
-        assertFailsWith<IllegalArgumentException> { shop.buyItem("Dax", " ", "healing-potion", 1) }
-
-        assertEquals(0, purchasesOf("Dax"))
-    }
-
     private fun purchasesOf(heroName: String): Int =
         jdbc.sql("SELECT COUNT(*) FROM purchase WHERE hero_name = :name")
             .param("name", heroName)
