@@ -33,6 +33,10 @@ interface HeroRepository : Repository<HeroRow, String> {
     fun createIfMissing(name: String, gold: Int)
 
     @Modifying
+    @Query("UPDATE hero SET gold = gold + :amount WHERE name = :name")
+    fun addGold(name: String, amount: Int)
+
+    @Modifying
     @Query("UPDATE hero SET gold = gold - :amount WHERE name = :name")
     fun spendGold(name: String, amount: Int)
 

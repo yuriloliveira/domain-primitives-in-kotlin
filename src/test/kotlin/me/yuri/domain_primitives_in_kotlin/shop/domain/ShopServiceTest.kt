@@ -24,6 +24,7 @@ class ShopServiceTest(
 
     @Test
     fun `buying spends the hero's gold and adds the item to the inventory`() {
+        shop.deposit("Aria", 1000)
         shop.buyItem("Aria", ARIA_PASSWORD, "healing-potion", 2)
         val receipt = shop.buyItem("Aria", ARIA_PASSWORD, "healing-potion", 1)
 
@@ -34,12 +35,48 @@ class ShopServiceTest(
     }
 
     @Test
-    fun `a new hero gets the starting gold and is stored on their first purchase`() {
-        assertEquals(Hero("Dax", STARTING_GOLD, emptyMap()), shop.getHero("Dax"))
+    fun `heroes start without gold, the seeded ones included`() {
+        assertEquals(0, STARTING_GOLD)
+        assertEquals(Hero("Dax", 0, emptyMap()), shop.getHero("Dax"))
+        assertEquals(Hero("Aria", 0, emptyMap()), shop.getHero("Aria"))
+    }
+
+    @Test
+    fun `a deposit adds gold and stores a new hero, without needing a password`() {
+        shop.deposit("Dax", 500)
+        val hero = shop.deposit("Dax", 200)
+
+        assertEquals(Hero("Dax", 700, emptyMap()), hero)
+        assertEquals(hero, shop.getHero("Dax"))
+    }
+
+    @Test
+    fun `a withdrawal takes gold out with the hero's password`() {
+        shop.deposit("Aria", 500)
+
+        val hero = shop.withdraw("Aria", ARIA_PASSWORD, 200)
+
+        assertEquals(300, hero.gold)
+        assertEquals(hero, shop.getHero("Aria"))
+    }
+
+    @Test
+    fun `a withdrawal with a wrong password is refused and takes nothing`() {
+        shop.deposit("Aria", 500)
+
+        assertFailsWith<WrongPasswordException> { shop.withdraw("Aria", "guessing", 200) }
+
+        assertEquals(500, shop.getHero("Aria").gold)
+    }
+
+    @Test
+    fun `a new hero's first purchase registers their password`() {
+        shop.deposit("Dax", 1000)
 
         shop.buyItem("Dax", "dragons fly", "iron-sword", 1)
 
         assertEquals(Hero("Dax", 700, mapOf("iron-sword" to 1)), shop.getHero("Dax"))
+        assertFailsWith<WrongPasswordException> { shop.withdraw("Dax", "something else", 100) }
     }
 
     @Test

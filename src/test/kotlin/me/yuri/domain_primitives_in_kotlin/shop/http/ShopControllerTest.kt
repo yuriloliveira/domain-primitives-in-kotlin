@@ -1,5 +1,6 @@
 package me.yuri.domain_primitives_in_kotlin.shop.http
 
+import me.yuri.domain_primitives_in_kotlin.shop.domain.ShopService
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -14,10 +15,15 @@ import org.springframework.transaction.annotation.Transactional
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Transactional // every test is rolled back, so tests don't see each other's purchases
-class ShopControllerTest(@Autowired private val mvc: MockMvc) {
+class ShopControllerTest(
+    @Autowired private val mvc: MockMvc,
+    @Autowired private val shop: ShopService,
+) {
 
     @Test
     fun `buys an item with the hero's password`() {
+        shop.deposit("Aria", 1000)
+
         purchase(password = "silver moon").andExpect {
             status { isOk() }
             jsonPath("$.goldLeft") { value(950) }
@@ -31,6 +37,37 @@ class ShopControllerTest(@Autowired private val mvc: MockMvc) {
             jsonPath("$.detail") { value("Wrong password for hero Aria") }
         }
     }
+
+    @Test
+    fun `deposits gold without a password`() {
+        post("/deposits", """{ "heroName": "Aria", "amount": 300 }""").andExpect {
+            status { isOk() }
+            jsonPath("$.gold") { value(300) }
+        }
+    }
+
+    @Test
+    fun `withdraws gold with the hero's password`() {
+        shop.deposit("Aria", 300)
+
+        post("/withdrawals", """{ "heroName": "Aria", "password": "silver moon", "amount": 100 }""").andExpect {
+            status { isOk() }
+            jsonPath("$.gold") { value(200) }
+        }
+    }
+
+    @Test
+    fun `refuses a withdrawal with a wrong password`() {
+        post("/withdrawals", """{ "heroName": "Aria", "password": "guessing", "amount": 100 }""").andExpect {
+            status { isForbidden() }
+        }
+    }
+
+    private fun post(path: String, json: String) =
+        mvc.post(path) {
+            contentType = MediaType.APPLICATION_JSON
+            content = json
+        }
 
     private fun purchase(password: String) =
         mvc.post("/purchases") {

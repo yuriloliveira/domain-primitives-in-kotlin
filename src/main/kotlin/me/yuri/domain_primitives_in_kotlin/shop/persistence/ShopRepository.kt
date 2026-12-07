@@ -22,7 +22,10 @@ class ShopRepository(
 
     fun createHeroIfMissing(name: String, gold: Int) = heroes.createIfMissing(name, gold)
 
-    /** Updates the gold in the database itself, so concurrent purchases don't overwrite each other. */
+    /** Updates the gold in the database itself, so concurrent deposits don't overwrite each other. */
+    fun addGold(heroName: String, amount: Int) = heroes.addGold(heroName, amount)
+
+    /** Updates the gold in the database itself, so concurrent purchases and withdrawals don't overwrite each other. */
     fun spendGold(heroName: String, amount: Int) = heroes.spendGold(heroName, amount)
 
     fun addToInventory(heroName: String, itemId: String, quantity: Int) =

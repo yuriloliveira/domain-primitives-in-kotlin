@@ -5,13 +5,15 @@ This is demonstration of Domain Primitives in Kotlin.
 A **fantasy RPG item shop**. Heroes browse the shop and spend their gold on potions, swords and shields. The application exposes the following functionalities:
 - list the items for sale;
 - show a hero's gold and inventory;
+- deposit gold to a hero's balance in the shop, and withdraw it, with their password;
 - buy an item for a hero, who must give their password (except in bulk orders).
 
-Data (catalog, heroes, inventories, purchases, the password book and processed bulk orders) is stored in a local H2 database. A hero who never bought anything starts with 1000 gold and is stored on their first purchase.
+Data (catalog, heroes, inventories, purchases, the password book and processed bulk orders) is stored in a local H2 database. A hero starts with no gold, the seeded heroes included: they deposit gold before buying anything. A hero is stored on their first deposit, withdrawal or purchase.
 
 ### Password book
 Every purchase through the HTTP API needs the hero's password, a word or a small phrase. The shop keeps them in its password book:
-- the first purchase of a hero with no password registers the password it gives; every later purchase must give the same one;
+- withdrawals need the password too; deposits don't, so anyone can give gold to a hero;
+- the first purchase or withdrawal of a hero with no password registers the password it gives; every later one must give the same one;
 - the seeded heroes already have one: Aria `silver moon`, Borin `stone and ale`, Cassia `whispering wind`;
 - bulk orders need no password: the quartermaster places them on the heroes' behalf, and they neither check nor register one;
 - passwords are stored as plain text for now, and are never returned by `GET /heroes/{name}`.
@@ -21,6 +23,8 @@ There are multiple possible entrypoints:
 - HTTP Web server
   - `GET  /items`
   - `GET  /heroes/{name}`
+  - `POST /deposits` with `{ "heroName": "Aria", "amount": 500 }`
+  - `POST /withdrawals` with `{ "heroName": "Aria", "password": "silver moon", "amount": 100 }` (a wrong password gets `403 Forbidden`)
   - `POST /purchases` with `{ "heroName": "Aria", "password": "silver moon", "itemId": "healing-potion", "quantity": 2 }` (a wrong password gets `403 Forbidden`)
 - Bulk order file (CSV) — a guild quartermaster submits many purchases at once
   - first line `orderId=<id>`, named after the day and the group, e.g. `orderId=2026-12-01-guild-supplies` (see business rule 6), then a `heroName,itemId,quantity` header, one purchase per line
@@ -29,7 +33,7 @@ There are multiple possible entrypoints:
 
 ### Business rules
 1. Heroes choose their own names. The name of a hero is case-insensitive and can only contain letters.
-2. A hero is registered the first time they buy something from the shop.
+2. A hero is registered the first time they deposit gold or buy something from the shop.
 3. Item and Gold amounts can never be negative.
 4. Item identifiers can contain letters, numbers and hyphens only.
 5. Passwords are case-insensitive and can only contain letters and spaces.

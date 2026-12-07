@@ -13,6 +13,17 @@ data class PurchaseRequest(
     val quantity: Int,
 )
 
+data class DepositRequest(
+    val heroName: String,
+    val amount: Int,
+)
+
+data class WithdrawalRequest(
+    val heroName: String,
+    val password: String,
+    val amount: Int,
+)
+
 @RestController
 class ShopController(private val shop: ShopService) {
 
@@ -25,6 +36,14 @@ class ShopController(private val shop: ShopService) {
     @PostMapping("/purchases")
     fun buyItem(@Valid @RequestBody request: PurchaseRequest): Receipt =
         shop.buyItem(request.heroName, request.password, request.itemId, request.quantity)
+
+    @PostMapping("/deposits")
+    fun deposit(@RequestBody request: DepositRequest): Hero =
+        shop.deposit(request.heroName, request.amount)
+
+    @PostMapping("/withdrawals")
+    fun withdraw(@RequestBody request: WithdrawalRequest): Hero =
+        shop.withdraw(request.heroName, request.password, request.amount)
 
     /** The message names the hero, never the password that was given. */
     @ExceptionHandler(WrongPasswordException::class)
