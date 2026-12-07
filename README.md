@@ -39,6 +39,29 @@ There are multiple possible entrypoints:
 5. Passwords are case-insensitive and can only contain letters and spaces.
 6. All bulk orders of the day for a group (e.g., guild) must be placed into a single file.
 
+## Packages
+All packages are under `me.yuri.domain_primitives_in_kotlin`, in `src/main/kotlin`.
+
+### config
+Technical configuration that is not part of the shop itself. `H2ConsoleDefaultConnection` fills in the H2 console's login form with the application's own database.
+
+### shop.domain
+The heart of the shop: its concepts (`Hero`, `Item`, `Receipt`) and any rules that belong to the domain of the shop.
+
+### shop.usecase
+Any use cases that the shop offers (e.g., purchases, listing hero details).
+There should be one use case per class and each class should have its own file.
+
+### shop.entrypoint
+Entrypoints to the application. Currently, there are two possible entrypoints:
+- HTTP
+- File (for bulk orders only)
+
+Each entrypoint must have its own package.
+
+### shop.persistence
+Persistence of shop data. Anything that is responsible for storing and reading shop data must be inside this package.
+
 ## Running
 ```
 ./mvnw spring-boot:run

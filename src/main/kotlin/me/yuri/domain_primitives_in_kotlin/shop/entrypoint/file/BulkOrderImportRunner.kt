@@ -1,4 +1,4 @@
-package me.yuri.domain_primitives_in_kotlin.shop.file
+package me.yuri.domain_primitives_in_kotlin.shop.entrypoint.file
 
 import org.slf4j.LoggerFactory
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty

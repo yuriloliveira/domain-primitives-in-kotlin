@@ -1,7 +1,8 @@
-package me.yuri.domain_primitives_in_kotlin.shop.file
+package me.yuri.domain_primitives_in_kotlin.shop.entrypoint.file
 
 import me.yuri.domain_primitives_in_kotlin.shop.domain.Receipt
-import me.yuri.domain_primitives_in_kotlin.shop.domain.ShopService
+import me.yuri.domain_primitives_in_kotlin.shop.usecase.BuyItemForBulkOrder
+import me.yuri.domain_primitives_in_kotlin.shop.usecase.ClaimBulkOrder
 import org.springframework.stereotype.Component
 import java.nio.file.Files
 import java.nio.file.Path
@@ -24,7 +25,7 @@ sealed interface OrderImportResult {
 }
 
 /**
- * Reads a bulk order CSV file and buys every line through the [ShopService].
+ * Reads a bulk order CSV file and buys every line through [BuyItemForBulkOrder].
  *
  * Expected format (the order id first, then the header):
  * ```
@@ -32,20 +33,23 @@ sealed interface OrderImportResult {
  * heroName,itemId,quantity
  * Aria,healing-potion,2
  * ```
- * Bulk orders need no hero passwords: see [ShopService.buyItemForBulkOrder].
+ * Bulk orders need no hero passwords: see [BuyItemForBulkOrder].
  *
  * An order is placed at most once: if its id was already processed, the file is skipped.
  * The order is recorded as processed before any purchase, so a partly rejected order
  * is never retried, because retrying would buy its accepted lines twice.
  */
 @Component
-class BulkOrderImporter(private val shop: ShopService) {
+class BulkOrderImporter(
+    private val claimBulkOrder: ClaimBulkOrder,
+    private val buyItemForBulkOrder: BuyItemForBulkOrder,
+) {
 
     fun import(file: Path): OrderImportResult {
         val lines = Files.readAllLines(file)
         val orderId = parseOrderId(lines.firstOrNull())
 
-        if (!shop.claimOrder(orderId)) return OrderImportResult.AlreadyProcessed(orderId)
+        if (!claimBulkOrder(orderId)) return OrderImportResult.AlreadyProcessed(orderId)
 
         val results = lines.withIndex()
             .drop(2) // order id and header
@@ -67,7 +71,7 @@ class BulkOrderImporter(private val shop: ShopService) {
         }
         val (heroName, itemId, quantity) = columns
         return try {
-            OrderLineResult.Purchased(lineNumber, shop.buyItemForBulkOrder(heroName, itemId, quantity.toInt()))
+            OrderLineResult.Purchased(lineNumber, buyItemForBulkOrder(heroName, itemId, quantity.toInt()))
         } catch (e: Exception) {
             OrderLineResult.Rejected(lineNumber, "${e::class.simpleName}: ${e.message}")
         }

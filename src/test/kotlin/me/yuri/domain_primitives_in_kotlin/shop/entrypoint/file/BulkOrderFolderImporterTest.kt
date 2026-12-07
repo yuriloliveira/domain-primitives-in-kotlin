@@ -1,6 +1,6 @@
-package me.yuri.domain_primitives_in_kotlin.shop.file
+package me.yuri.domain_primitives_in_kotlin.shop.entrypoint.file
 
-import me.yuri.domain_primitives_in_kotlin.shop.domain.ShopService
+import me.yuri.domain_primitives_in_kotlin.shop.usecase.GetHero
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.springframework.beans.factory.annotation.Autowired
@@ -17,13 +17,16 @@ import kotlin.test.assertTrue
 @SpringBootTest
 @ActiveProfiles("test")
 @Transactional // every test is rolled back, so tests don't see each other's purchases
-class BulkOrderFolderImporterTest(@Autowired private val shop: ShopService) {
+class BulkOrderFolderImporterTest(
+    @Autowired private val importer: BulkOrderImporter,
+    @Autowired private val getHero: GetHero,
+) {
 
     @TempDir
     lateinit var ordersDirectory: Path
 
     private val folderImporter by lazy {
-        BulkOrderFolderImporter(BulkOrderImporter(shop), ordersDirectory.toString())
+        BulkOrderFolderImporter(importer, ordersDirectory.toString())
     }
 
     @Test
@@ -51,7 +54,7 @@ class BulkOrderFolderImporterTest(@Autowired private val shop: ShopService) {
         assertTrue(second.alreadyProcessed)
         assertEquals(emptyList(), second.lines)
         assertTrue(ordersDirectory.resolve("orders.csv").exists())
-        assertEquals(mapOf("healing-potion" to 2), shop.getHero("Aria").inventory)
+        assertEquals(mapOf("healing-potion" to 2), getHero("Aria").inventory)
     }
 
     @Test
@@ -62,7 +65,7 @@ class BulkOrderFolderImporterTest(@Autowired private val shop: ShopService) {
 
         assertFalse(result.succeeded)
         assertTrue(result.error.orEmpty().contains("orderId="))
-        assertEquals(emptyMap(), shop.getHero("Aria").inventory)
+        assertEquals(emptyMap(), getHero("Aria").inventory)
     }
 
     private fun drop(name: String, vararg lines: String) {

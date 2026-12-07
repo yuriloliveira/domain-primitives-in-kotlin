@@ -1,11 +1,9 @@
-package me.yuri.domain_primitives_in_kotlin.shop.domain
+package me.yuri.domain_primitives_in_kotlin.shop.usecase
 
+import me.yuri.domain_primitives_in_kotlin.shop.domain.WrongPasswordException
 import me.yuri.domain_primitives_in_kotlin.shop.persistence.ShopRepository
 import org.springframework.stereotype.Component
 import java.security.MessageDigest
-
-/** A purchase gave a password that doesn't match the one in the [PasswordBook]. */
-class WrongPasswordException(heroName: String) : RuntimeException("Wrong password for hero $heroName")
 
 /**
  * Keeps the password of every hero. A hero must give their password to make a purchase.

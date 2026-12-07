@@ -1,6 +1,6 @@
-package me.yuri.domain_primitives_in_kotlin.shop.http
+package me.yuri.domain_primitives_in_kotlin.shop.entrypoint.http
 
-import me.yuri.domain_primitives_in_kotlin.shop.domain.ShopService
+import me.yuri.domain_primitives_in_kotlin.shop.usecase.DepositGold
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -17,12 +17,12 @@ import org.springframework.transaction.annotation.Transactional
 @Transactional // every test is rolled back, so tests don't see each other's purchases
 class ShopControllerTest(
     @Autowired private val mvc: MockMvc,
-    @Autowired private val shop: ShopService,
+    @Autowired private val depositGold: DepositGold,
 ) {
 
     @Test
     fun `buys an item with the hero's password`() {
-        shop.deposit("Aria", 1000)
+        depositGold("Aria", 1000)
 
         purchase(password = "silver moon").andExpect {
             status { isOk() }
@@ -48,7 +48,7 @@ class ShopControllerTest(
 
     @Test
     fun `withdraws gold with the hero's password`() {
-        shop.deposit("Aria", 300)
+        depositGold("Aria", 300)
 
         post("/withdrawals", """{ "heroName": "Aria", "password": "silver moon", "amount": 100 }""").andExpect {
             status { isOk() }

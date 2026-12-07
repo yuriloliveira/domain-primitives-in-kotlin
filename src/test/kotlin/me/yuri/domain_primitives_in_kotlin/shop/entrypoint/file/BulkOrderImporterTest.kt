@@ -1,6 +1,7 @@
-package me.yuri.domain_primitives_in_kotlin.shop.file
+package me.yuri.domain_primitives_in_kotlin.shop.entrypoint.file
 
-import me.yuri.domain_primitives_in_kotlin.shop.domain.ShopService
+import me.yuri.domain_primitives_in_kotlin.shop.usecase.BuyItem
+import me.yuri.domain_primitives_in_kotlin.shop.usecase.GetHero
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.springframework.beans.factory.annotation.Autowired
@@ -16,9 +17,11 @@ import kotlin.test.assertIs
 @SpringBootTest
 @ActiveProfiles("test")
 @Transactional // every test is rolled back, so tests don't see each other's purchases
-class BulkOrderImporterTest(@Autowired private val shop: ShopService) {
-
-    private val importer = BulkOrderImporter(shop)
+class BulkOrderImporterTest(
+    @Autowired private val importer: BulkOrderImporter,
+    @Autowired private val getHero: GetHero,
+    @Autowired private val buyItem: BuyItem,
+) {
 
     @Test
     fun `buys every valid line, skipping the order id, the header and blank lines`(@TempDir dir: Path) {
@@ -55,7 +58,7 @@ class BulkOrderImporterTest(@Autowired private val shop: ShopService) {
         assertEquals(OrderImportResult.AlreadyProcessed("order-1"), importer.import(file))
         assertEquals(OrderImportResult.AlreadyProcessed("order-1"), importer.import(copy))
 
-        assertEquals(mapOf("healing-potion" to 2), shop.getHero("Aria").inventory)
+        assertEquals(mapOf("healing-potion" to 2), getHero("Aria").inventory)
     }
 
     @Test
@@ -64,7 +67,7 @@ class BulkOrderImporterTest(@Autowired private val shop: ShopService) {
 
         assertFailsWith<IllegalArgumentException> { importer.import(file) }
 
-        assertEquals(emptyMap(), shop.getHero("Aria").inventory)
+        assertEquals(emptyMap(), getHero("Aria").inventory)
     }
 
     @Test
@@ -74,8 +77,8 @@ class BulkOrderImporterTest(@Autowired private val shop: ShopService) {
         val result = assertIs<OrderImportResult.Placed>(importer.import(file))
 
         result.lines.forEach { assertIs<OrderLineResult.Purchased>(it) }
-        shop.buyItem("Dax", "dragons fly", "healing-potion", 1) // the first purchase of their own registers it
-        assertEquals(mapOf("healing-potion" to 2), shop.getHero("Dax").inventory)
+        buyItem("Dax", "dragons fly", "healing-potion", 1) // the first purchase of their own registers it
+        assertEquals(mapOf("healing-potion" to 2), getHero("Dax").inventory)
     }
 
     private fun csv(dir: Path, vararg lines: String): Path =
