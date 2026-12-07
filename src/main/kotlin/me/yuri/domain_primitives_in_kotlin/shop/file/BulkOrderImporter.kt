@@ -32,6 +32,7 @@ sealed interface OrderImportResult {
  * heroName,itemId,quantity
  * Aria,healing-potion,2
  * ```
+ * Bulk orders need no hero passwords: see [ShopService.buyItemForBulkOrder].
  *
  * An order is placed at most once: if its id was already processed, the file is skipped.
  * The order is recorded as processed before any purchase, so a partly rejected order
@@ -66,7 +67,7 @@ class BulkOrderImporter(private val shop: ShopService) {
         }
         val (heroName, itemId, quantity) = columns
         return try {
-            OrderLineResult.Purchased(lineNumber, shop.buyItem(heroName, itemId, quantity.toInt()))
+            OrderLineResult.Purchased(lineNumber, shop.buyItemForBulkOrder(heroName, itemId, quantity.toInt()))
         } catch (e: Exception) {
             OrderLineResult.Rejected(lineNumber, "${e::class.simpleName}: ${e.message}")
         }

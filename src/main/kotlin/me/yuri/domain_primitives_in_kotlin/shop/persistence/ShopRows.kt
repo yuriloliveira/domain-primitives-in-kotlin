@@ -39,6 +39,13 @@ data class PurchaseRow(
     val total: Int,
 )
 
+/** A hero's password, kept apart from the hero so it is never loaded with them, nor shown with them. */
+@Table("PASSWORD_BOOK")
+data class PasswordRow(
+    @Id val heroName: String,
+    val password: String,
+)
+
 /** processed_at is left out, so the database fills it in. */
 @Table("PROCESSED_ORDER")
 data class ProcessedOrderRow(

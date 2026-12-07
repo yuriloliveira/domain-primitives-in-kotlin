@@ -24,8 +24,8 @@ class ShopServiceTest(
 
     @Test
     fun `buying spends the hero's gold and adds the item to the inventory`() {
-        shop.buyItem("Aria", "healing-potion", 2)
-        val receipt = shop.buyItem("Aria", "healing-potion", 1)
+        shop.buyItem("Aria", ARIA_PASSWORD, "healing-potion", 2)
+        val receipt = shop.buyItem("Aria", ARIA_PASSWORD, "healing-potion", 1)
 
         assertEquals(50, receipt.total)
         assertEquals(850, receipt.goldLeft)
@@ -37,16 +37,41 @@ class ShopServiceTest(
     fun `a new hero gets the starting gold and is stored on their first purchase`() {
         assertEquals(Hero("Dax", STARTING_GOLD, emptyMap()), shop.getHero("Dax"))
 
-        shop.buyItem("Dax", "iron-sword", 1)
+        shop.buyItem("Dax", "dragons fly", "iron-sword", 1)
 
         assertEquals(Hero("Dax", 700, mapOf("iron-sword" to 1)), shop.getHero("Dax"))
     }
 
     @Test
     fun `buying an unknown item fails and stores nothing`() {
-        assertFailsWith<NoSuchElementException> { shop.buyItem("Dax", "unknown-item", 1) }
+        assertFailsWith<NoSuchElementException> { shop.buyItem("Dax", "dragons fly", "unknown-item", 1) }
 
         assertEquals(Hero("Dax", STARTING_GOLD, emptyMap()), shop.getHero("Dax"))
+        assertEquals(0, purchasesOf("Dax"))
+    }
+
+    @Test
+    fun `a wrong password is refused and nothing is spent`() {
+        assertFailsWith<WrongPasswordException> { shop.buyItem("Aria", "guessing", "healing-potion", 1) }
+
+        assertEquals(Hero("Aria", STARTING_GOLD, emptyMap()), shop.getHero("Aria"))
+        assertEquals(0, purchasesOf("Aria"))
+    }
+
+    @Test
+    fun `a new hero's first purchase registers their password, and later purchases must give it`() {
+        shop.buyItem("Dax", "dragons fly", "healing-potion", 1)
+
+        assertFailsWith<WrongPasswordException> { shop.buyItem("Dax", "something else", "healing-potion", 1) }
+        shop.buyItem("Dax", "dragons fly", "healing-potion", 1)
+
+        assertEquals(2, purchasesOf("Dax"))
+    }
+
+    @Test
+    fun `a blank password is refused and nothing is bought`() {
+        assertFailsWith<IllegalArgumentException> { shop.buyItem("Dax", " ", "healing-potion", 1) }
+
         assertEquals(0, purchasesOf("Dax"))
     }
 
@@ -55,4 +80,9 @@ class ShopServiceTest(
             .param("name", heroName)
             .query(Int::class.javaObjectType)
             .single()
+
+    private companion object {
+        /** Seeded by the V4 migration. */
+        const val ARIA_PASSWORD = "silver moon"
+    }
 }

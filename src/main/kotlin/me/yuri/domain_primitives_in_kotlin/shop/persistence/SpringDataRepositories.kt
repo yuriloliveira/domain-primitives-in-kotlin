@@ -52,6 +52,23 @@ interface HeroRepository : Repository<HeroRow, String> {
 
 interface PurchaseRepository : CrudRepository<PurchaseRow, Long>
 
+interface PasswordBookRepository : Repository<PasswordRow, String> {
+
+    fun findById(heroName: String): PasswordRow?
+
+    /** Inserts the password only if the hero has none: an existing password is never overwritten. */
+    @Modifying
+    @Query(
+        """
+        MERGE INTO password_book p
+        USING (VALUES (CAST(:heroName AS VARCHAR(100)), CAST(:password AS VARCHAR(255)))) AS s (hero_name, password)
+        ON p.hero_name = s.hero_name
+        WHEN NOT MATCHED THEN INSERT (hero_name, password) VALUES (s.hero_name, s.password)
+        """
+    )
+    fun registerIfMissing(heroName: String, password: String)
+}
+
 interface ProcessedOrderRepository : Repository<ProcessedOrderRow, String> {
 
     /**

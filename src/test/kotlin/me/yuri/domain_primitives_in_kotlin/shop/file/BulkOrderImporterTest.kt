@@ -67,6 +67,17 @@ class BulkOrderImporterTest(@Autowired private val shop: ShopService) {
         assertEquals(emptyMap(), shop.getHero("Aria").inventory)
     }
 
+    @Test
+    fun `needs no password, and leaves a new hero free to choose theirs later`(@TempDir dir: Path) {
+        val file = csv(dir, "orderId=order-1", "heroName,itemId,quantity", "Aria,healing-potion,1", "Dax,healing-potion,1")
+
+        val result = assertIs<OrderImportResult.Placed>(importer.import(file))
+
+        result.lines.forEach { assertIs<OrderLineResult.Purchased>(it) }
+        shop.buyItem("Dax", "dragons fly", "healing-potion", 1) // the first purchase of their own registers it
+        assertEquals(mapOf("healing-potion" to 2), shop.getHero("Dax").inventory)
+    }
+
     private fun csv(dir: Path, vararg lines: String): Path =
         Files.write(dir.resolve("orders.csv"), lines.toList())
 }

@@ -11,6 +11,7 @@ class ShopRepository(
     private val heroes: HeroRepository,
     private val purchases: PurchaseRepository,
     private val processedOrders: ProcessedOrderRepository,
+    private val passwords: PasswordBookRepository,
 ) {
 
     fun findAllItems(): List<Item> = items.findAllByOrderByPrice().map { it.toDomain() }
@@ -30,6 +31,11 @@ class ShopRepository(
     fun recordPurchase(heroName: String, itemId: String, quantity: Int, total: Int) {
         purchases.save(PurchaseRow(heroName = heroName, itemId = itemId, quantity = quantity, total = total))
     }
+
+    fun findPassword(heroName: String): String? = passwords.findById(heroName)?.password
+
+    /** Keeps the hero's current password if they already have one. */
+    fun registerPasswordIfMissing(heroName: String, password: String) = passwords.registerIfMissing(heroName, password)
 
     /** Returns true if the order was not processed before and is now recorded as processed. */
     fun claimOrder(orderId: String): Boolean = processedOrders.claim(orderId) == 1

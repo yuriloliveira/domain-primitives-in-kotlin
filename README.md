@@ -5,15 +5,22 @@ This is demonstration of Domain Primitives in Kotlin.
 A **fantasy RPG item shop**. Heroes browse the shop and spend their gold on potions, swords and shields. The application exposes the following functionalities:
 - list the items for sale;
 - show a hero's gold and inventory;
-- buy an item for a hero.
+- buy an item for a hero, who must give their password (except in bulk orders).
 
-Data (catalog, heroes, inventories, purchases and processed bulk orders) is stored in a local H2 database. A hero who never bought anything starts with 1000 gold and is stored on their first purchase.
+Data (catalog, heroes, inventories, purchases, the password book and processed bulk orders) is stored in a local H2 database. A hero who never bought anything starts with 1000 gold and is stored on their first purchase.
+
+### Password book
+Every purchase through the HTTP API needs the hero's password, a word or a small phrase. The shop keeps them in its password book:
+- the first purchase of a hero with no password registers the password it gives; every later purchase must give the same one;
+- the seeded heroes already have one: Aria `silver moon`, Borin `stone and ale`, Cassia `whispering wind`;
+- bulk orders need no password: the quartermaster places them on the heroes' behalf, and they neither check nor register one;
+- passwords are stored as plain text for now, and are never returned by `GET /heroes/{name}`.
 
 There are multiple possible entrypoints:
 - HTTP Web server
   - `GET  /items`
   - `GET  /heroes/{name}`
-  - `POST /purchases` with `{ "heroName": "Aria", "itemId": "healing-potion", "quantity": 2 }`
+  - `POST /purchases` with `{ "heroName": "Aria", "password": "silver moon", "itemId": "healing-potion", "quantity": 2 }` (a wrong password gets `403 Forbidden`)
 - Bulk order file (CSV) — a guild quartermaster submits many purchases at once
   - first line `orderId=<id>`, then a `heroName,itemId,quantity` header, one purchase per line
   - every file in `orders/` (relative to the project root) is read on each startup and left in place, but each order is placed only once: an order whose id was already processed is skipped, whatever the file name

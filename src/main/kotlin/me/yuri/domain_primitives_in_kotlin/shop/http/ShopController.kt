@@ -1,23 +1,14 @@
 package me.yuri.domain_primitives_in_kotlin.shop.http
 
 import jakarta.validation.Valid
-import jakarta.validation.constraints.Max
-import jakarta.validation.constraints.Min
-import jakarta.validation.constraints.NotBlank
-import jakarta.validation.constraints.Pattern
-import jakarta.validation.constraints.Size
-import me.yuri.domain_primitives_in_kotlin.shop.domain.Hero
-import me.yuri.domain_primitives_in_kotlin.shop.domain.Item
-import me.yuri.domain_primitives_in_kotlin.shop.domain.Receipt
-import me.yuri.domain_primitives_in_kotlin.shop.domain.ShopService
-import org.springframework.web.bind.annotation.GetMapping
-import org.springframework.web.bind.annotation.PathVariable
-import org.springframework.web.bind.annotation.PostMapping
-import org.springframework.web.bind.annotation.RequestBody
-import org.springframework.web.bind.annotation.RestController
+import me.yuri.domain_primitives_in_kotlin.shop.domain.*
+import org.springframework.http.HttpStatus
+import org.springframework.http.ProblemDetail
+import org.springframework.web.bind.annotation.*
 
 data class PurchaseRequest(
     val heroName: String,
+    val password: String,
     val itemId: String,
     val quantity: Int,
 )
@@ -33,5 +24,10 @@ class ShopController(private val shop: ShopService) {
 
     @PostMapping("/purchases")
     fun buyItem(@Valid @RequestBody request: PurchaseRequest): Receipt =
-        shop.buyItem(request.heroName, request.itemId, request.quantity)
+        shop.buyItem(request.heroName, request.password, request.itemId, request.quantity)
+
+    /** The message names the hero, never the password that was given. */
+    @ExceptionHandler(WrongPasswordException::class)
+    fun wrongPassword(e: WrongPasswordException): ProblemDetail =
+        ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, e.message)
 }
