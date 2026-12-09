@@ -1,5 +1,6 @@
 package me.yuri.domain_primitives_in_kotlin.shop.usecase
 
+import me.yuri.domain_primitives_in_kotlin.shop.domain.OrderId
 import me.yuri.domain_primitives_in_kotlin.shop.persistence.ShopRepository
 import org.springframework.stereotype.Service
 
@@ -10,5 +11,5 @@ import org.springframework.stereotype.Service
 @Service
 class ClaimBulkOrder(private val repository: ShopRepository) {
 
-    operator fun invoke(orderId: String): Boolean = repository.claimOrder(orderId)
+    operator fun invoke(orderId: OrderId): Boolean = repository.claimOrder(orderId)
 }

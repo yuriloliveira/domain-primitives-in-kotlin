@@ -20,20 +20,27 @@ class WithdrawGoldTest(
 
     @Test
     fun `a withdrawal takes gold out with the hero's password`() {
-        depositGold("Aria", 500)
+        depositGold(ARIA, gold(500))
 
-        val hero = withdrawGold("Aria", ARIA_PASSWORD, 200)
+        val hero = withdrawGold(ARIA, ARIA_PASSWORD, gold(200))
 
-        assertEquals(300, hero.gold)
-        assertEquals(hero, getHero("Aria"))
+        assertEquals(gold(300), hero.gold)
+        assertEquals(hero, getHero(ARIA))
     }
 
     @Test
     fun `a withdrawal with a wrong password is refused and takes nothing`() {
-        depositGold("Aria", 500)
+        depositGold(ARIA, gold(500))
 
-        assertFailsWith<WrongPasswordException> { withdrawGold("Aria", "guessing", 200) }
+        assertFailsWith<WrongPasswordException> { withdrawGold(ARIA, WRONG_PASSWORD, gold(200)) }
 
-        assertEquals(500, getHero("Aria").gold)
+        assertEquals(gold(500), getHero(ARIA).gold)
+    }
+
+    @Test
+    fun `a hero can't withdraw more gold than they have`() {
+        depositGold(ARIA, gold(100))
+
+        assertFailsWith<IllegalArgumentException> { withdrawGold(ARIA, ARIA_PASSWORD, gold(101)) }
     }
 }

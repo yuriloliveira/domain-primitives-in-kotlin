@@ -16,12 +16,12 @@ class GetHeroTest(@Autowired private val getHero: GetHero) {
 
     @Test
     fun `heroes start without gold, the seeded ones included`() {
-        assertEquals(0, STARTING_GOLD)
-        assertEquals(Hero("Aria", 0, emptyMap()), getHero("Aria"))
+        assertEquals(gold(0), STARTING_GOLD)
+        assertEquals(Hero(ARIA, gold(0), emptyMap()), getHero(ARIA))
     }
 
     @Test
     fun `a hero who is not stored yet still has their starting gold`() {
-        assertEquals(Hero("Dax", STARTING_GOLD, emptyMap()), getHero("Dax"))
+        assertEquals(Hero(DAX, STARTING_GOLD, emptyMap()), getHero(DAX))
     }
 }

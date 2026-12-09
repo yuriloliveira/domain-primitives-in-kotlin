@@ -1,5 +1,8 @@
 package me.yuri.domain_primitives_in_kotlin.shop.usecase
 
+import me.yuri.domain_primitives_in_kotlin.shop.domain.HeroName
+import me.yuri.domain_primitives_in_kotlin.shop.domain.ItemId
+import me.yuri.domain_primitives_in_kotlin.shop.domain.Quantity
 import me.yuri.domain_primitives_in_kotlin.shop.domain.Receipt
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -14,6 +17,6 @@ import org.springframework.transaction.annotation.Transactional
 class BuyItemForBulkOrder(private val checkout: Checkout) {
 
     @Transactional
-    operator fun invoke(heroName: String, itemId: String, quantity: Int): Receipt =
+    operator fun invoke(heroName: HeroName, itemId: ItemId, quantity: Quantity): Receipt =
         checkout.purchase(heroName, itemId, quantity) {}
 }

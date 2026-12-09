@@ -1,6 +1,9 @@
 package me.yuri.domain_primitives_in_kotlin.shop.entrypoint.http
 
 import me.yuri.domain_primitives_in_kotlin.shop.usecase.DepositGold
+import me.yuri.domain_primitives_in_kotlin.shop.usecase.ARIA
+import me.yuri.domain_primitives_in_kotlin.shop.usecase.gold
+import org.springframework.test.web.servlet.get
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -22,7 +25,7 @@ class ShopControllerTest(
 
     @Test
     fun `buys an item with the hero's password`() {
-        depositGold("Aria", 1000)
+        depositGold(ARIA, gold(1000))
 
         purchase(password = "silver moon").andExpect {
             status { isOk() }
@@ -48,7 +51,7 @@ class ShopControllerTest(
 
     @Test
     fun `withdraws gold with the hero's password`() {
-        depositGold("Aria", 300)
+        depositGold(ARIA, gold(300))
 
         post("/withdrawals", """{ "heroName": "Aria", "password": "silver moon", "amount": 100 }""").andExpect {
             status { isOk() }
@@ -60,6 +63,48 @@ class ShopControllerTest(
     fun `refuses a withdrawal with a wrong password`() {
         post("/withdrawals", """{ "heroName": "Aria", "password": "guessing", "amount": 100 }""").andExpect {
             status { isForbidden() }
+        }
+    }
+
+    @Test
+    fun `shows a hero as plain JSON values, whatever the case of the name it was asked for`() {
+        depositGold(ARIA, gold(1000))
+        purchase(password = "Silver Moon").andExpect { status { isOk() } }
+
+        mvc.get("/heroes/aRiA").andExpect {
+            status { isOk() }
+            jsonPath("$.name") { value("Aria") }
+            jsonPath("$.gold") { value(950) }
+            jsonPath("$.inventory['healing-potion']") { value(1) }
+        }
+    }
+
+    @Test
+    fun `lists the items as plain JSON values`() {
+        mvc.get("/items").andExpect {
+            status { isOk() }
+            jsonPath("$[0].id") { value("healing-potion") }
+            jsonPath("$[0].price") { value(50) }
+        }
+    }
+
+    @Test
+    fun `answers 400 to a value that breaks a business rule, without echoing it`() {
+        mvc.get("/heroes/<script>").andExpect {
+            status { isBadRequest() }
+            jsonPath("$.detail") { value("A hero name can only contain letters and must have at least 3 letters") }
+        }
+        post("/deposits", """{ "heroName": "Aria", "amount": -300 }""").andExpect {
+            status { isBadRequest() }
+            jsonPath("$.detail") { value("An amount of gold can never be negative") }
+        }
+        post("/purchases", """{ "heroName": "Aria", "password": "silver moon", "itemId": "../../etc/passwd", "quantity": 1 }""").andExpect {
+            status { isBadRequest() }
+            jsonPath("$.detail") { value("An item id can only contain letters, numbers and hyphens") }
+        }
+        post("/withdrawals", """{ "heroName": "Aria", "password": "s3cret", "amount": 1 }""").andExpect {
+            status { isBadRequest() }
+            jsonPath("$.detail") { value("A password can only contain letters and spaces") }
         }
     }
 

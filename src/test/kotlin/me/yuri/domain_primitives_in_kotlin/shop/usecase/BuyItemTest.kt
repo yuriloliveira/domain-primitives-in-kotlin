@@ -3,6 +3,9 @@ package me.yuri.domain_primitives_in_kotlin.shop.usecase
 import me.yuri.domain_primitives_in_kotlin.shop.domain.Hero
 import me.yuri.domain_primitives_in_kotlin.shop.domain.STARTING_GOLD
 import me.yuri.domain_primitives_in_kotlin.shop.domain.WrongPasswordException
+import me.yuri.domain_primitives_in_kotlin.shop.domain.HeroName
+import me.yuri.domain_primitives_in_kotlin.shop.domain.ItemId
+import me.yuri.domain_primitives_in_kotlin.shop.domain.Password
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -25,55 +28,80 @@ class BuyItemTest(
 
     @Test
     fun `buying spends the hero's gold and adds the item to the inventory`() {
-        depositGold("Aria", 1000)
-        buyItem("Aria", ARIA_PASSWORD, "healing-potion", 2)
-        val receipt = buyItem("Aria", ARIA_PASSWORD, "healing-potion", 1)
+        depositGold(ARIA, gold(1000))
+        buyItem(ARIA, ARIA_PASSWORD, HEALING_POTION, quantity(2))
+        val receipt = buyItem(ARIA, ARIA_PASSWORD, HEALING_POTION, quantity(1))
 
-        assertEquals(50, receipt.total)
-        assertEquals(850, receipt.goldLeft)
-        assertEquals(Hero("Aria", 850, mapOf("healing-potion" to 3)), getHero("Aria"))
-        assertEquals(2, purchasesOf("Aria"))
+        assertEquals(gold(50), receipt.total)
+        assertEquals(gold(850), receipt.goldLeft)
+        assertEquals(Hero(ARIA, gold(850), mapOf(HEALING_POTION to quantity(3))), getHero(ARIA))
+        assertEquals(2, purchasesOf(ARIA))
     }
 
     @Test
     fun `a new hero's first purchase registers their password`() {
-        depositGold("Dax", 1000)
+        depositGold(DAX, gold(1000))
 
-        buyItem("Dax", "dragons fly", "iron-sword", 1)
+        buyItem(DAX, DAX_PASSWORD, IRON_SWORD, quantity(1))
 
-        assertEquals(Hero("Dax", 700, mapOf("iron-sword" to 1)), getHero("Dax"))
-        assertFailsWith<WrongPasswordException> { withdrawGold("Dax", "something else", 100) }
+        assertEquals(Hero(DAX, gold(700), mapOf(IRON_SWORD to quantity(1))), getHero(DAX))
+        assertFailsWith<WrongPasswordException> { withdrawGold(DAX, WRONG_PASSWORD, gold(100)) }
     }
 
     @Test
     fun `later purchases must give the registered password`() {
-        buyItem("Dax", "dragons fly", "healing-potion", 1)
+        depositGold(DAX, gold(1000))
+        buyItem(DAX, DAX_PASSWORD, HEALING_POTION, quantity(1))
 
-        assertFailsWith<WrongPasswordException> { buyItem("Dax", "something else", "healing-potion", 1) }
-        buyItem("Dax", "dragons fly", "healing-potion", 1)
+        assertFailsWith<WrongPasswordException> { buyItem(DAX, WRONG_PASSWORD, HEALING_POTION, quantity(1)) }
+        buyItem(DAX, DAX_PASSWORD, HEALING_POTION, quantity(1))
 
-        assertEquals(2, purchasesOf("Dax"))
+        assertEquals(2, purchasesOf(DAX))
     }
 
     @Test
     fun `buying an unknown item fails and stores nothing`() {
-        assertFailsWith<NoSuchElementException> { buyItem("Dax", "dragons fly", "unknown-item", 1) }
+        assertFailsWith<NoSuchElementException> { buyItem(DAX, DAX_PASSWORD, ItemId("unknown-item"), quantity(1)) }
 
-        assertEquals(Hero("Dax", STARTING_GOLD, emptyMap()), getHero("Dax"))
-        assertEquals(0, purchasesOf("Dax"))
+        assertEquals(Hero(DAX, STARTING_GOLD, emptyMap()), getHero(DAX))
+        assertEquals(0, purchasesOf(DAX))
     }
 
     @Test
     fun `a wrong password is refused and nothing is spent`() {
-        assertFailsWith<WrongPasswordException> { buyItem("Aria", "guessing", "healing-potion", 1) }
+        assertFailsWith<WrongPasswordException> { buyItem(ARIA, WRONG_PASSWORD, HEALING_POTION, quantity(1)) }
 
-        assertEquals(Hero("Aria", STARTING_GOLD, emptyMap()), getHero("Aria"))
-        assertEquals(0, purchasesOf("Aria"))
+        assertEquals(Hero(ARIA, STARTING_GOLD, emptyMap()), getHero(ARIA))
+        assertEquals(0, purchasesOf(ARIA))
     }
 
-    private fun purchasesOf(heroName: String): Int =
+    @Test
+    fun `the password is case-insensitive`() {
+        depositGold(ARIA, gold(100))
+
+        buyItem(ARIA, Password.of("Silver MOON"), HEALING_POTION, quantity(1))
+
+        assertEquals(1, purchasesOf(ARIA))
+    }
+
+    @Test
+    fun `a hero can't spend more gold than they have`() {
+        depositGold(ARIA, gold(100))
+
+        assertFailsWith<IllegalArgumentException> { buyItem(ARIA, ARIA_PASSWORD, IRON_SWORD, quantity(1)) }
+    }
+
+    @Test
+    fun `a total too large for gold is refused instead of overflowing`() {
+        assertFailsWith<IllegalArgumentException> {
+            buyItem(ARIA, ARIA_PASSWORD, ItemId("dragon-shield"), quantity(Int.MAX_VALUE))
+        }
+        assertEquals(0, purchasesOf(ARIA))
+    }
+
+    private fun purchasesOf(heroName: HeroName): Int =
         jdbc.sql("SELECT COUNT(*) FROM purchase WHERE hero_name = :name")
-            .param("name", heroName)
+            .param("name", heroName.value)
             .query(Int::class.javaObjectType)
             .single()
 }

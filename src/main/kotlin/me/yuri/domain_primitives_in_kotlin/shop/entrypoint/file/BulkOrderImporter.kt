@@ -1,5 +1,9 @@
 package me.yuri.domain_primitives_in_kotlin.shop.entrypoint.file
 
+import me.yuri.domain_primitives_in_kotlin.shop.domain.HeroName
+import me.yuri.domain_primitives_in_kotlin.shop.domain.ItemId
+import me.yuri.domain_primitives_in_kotlin.shop.domain.OrderId
+import me.yuri.domain_primitives_in_kotlin.shop.domain.Quantity
 import me.yuri.domain_primitives_in_kotlin.shop.domain.Receipt
 import me.yuri.domain_primitives_in_kotlin.shop.usecase.BuyItemForBulkOrder
 import me.yuri.domain_primitives_in_kotlin.shop.usecase.ClaimBulkOrder
@@ -15,13 +19,13 @@ sealed interface OrderLineResult {
 }
 
 sealed interface OrderImportResult {
-    val orderId: String
+    val orderId: OrderId
 
     /** The order was placed now: each line was bought or rejected. */
-    data class Placed(override val orderId: String, val lines: List<OrderLineResult>) : OrderImportResult
+    data class Placed(override val orderId: OrderId, val lines: List<OrderLineResult>) : OrderImportResult
 
     /** The order had already been placed before, so nothing was bought this time. */
-    data class AlreadyProcessed(override val orderId: String) : OrderImportResult
+    data class AlreadyProcessed(override val orderId: OrderId) : OrderImportResult
 }
 
 /**
@@ -58,10 +62,10 @@ class BulkOrderImporter(
         return OrderImportResult.Placed(orderId, results)
     }
 
-    private fun parseOrderId(line: String?): String {
+    private fun parseOrderId(line: String?): OrderId {
         val firstLine = line.orEmpty().trim()
         require(firstLine.startsWith(ORDER_ID_PREFIX)) { "the first line must be '${ORDER_ID_PREFIX}<order id>'" }
-        return firstLine.removePrefix(ORDER_ID_PREFIX)
+        return OrderId.of(firstLine.removePrefix(ORDER_ID_PREFIX))
     }
 
     private fun importLine(lineNumber: Int, line: String): OrderLineResult {
@@ -71,7 +75,10 @@ class BulkOrderImporter(
         }
         val (heroName, itemId, quantity) = columns
         return try {
-            OrderLineResult.Purchased(lineNumber, buyItemForBulkOrder(heroName, itemId, quantity.toInt()))
+            val quantityOfItems = Quantity(
+                requireNotNull(quantity.toIntOrNull()) { "A quantity of items must be a whole number" }
+            )
+            OrderLineResult.Purchased(lineNumber, buyItemForBulkOrder(HeroName.of(heroName), ItemId(itemId), quantityOfItems))
         } catch (e: Exception) {
             OrderLineResult.Rejected(lineNumber, "${e::class.simpleName}: ${e.message}")
         }

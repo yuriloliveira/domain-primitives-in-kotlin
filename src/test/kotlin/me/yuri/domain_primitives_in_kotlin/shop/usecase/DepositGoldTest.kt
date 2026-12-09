@@ -1,6 +1,7 @@
 package me.yuri.domain_primitives_in_kotlin.shop.usecase
 
 import me.yuri.domain_primitives_in_kotlin.shop.domain.Hero
+import me.yuri.domain_primitives_in_kotlin.shop.domain.HeroName
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -18,10 +19,18 @@ class DepositGoldTest(
 
     @Test
     fun `a deposit adds gold and stores a new hero, without needing a password`() {
-        depositGold("Dax", 500)
-        val hero = depositGold("Dax", 200)
+        depositGold(DAX, gold(500))
+        val hero = depositGold(DAX, gold(200))
 
-        assertEquals(Hero("Dax", 700, emptyMap()), hero)
-        assertEquals(hero, getHero("Dax"))
+        assertEquals(Hero(DAX, gold(700), emptyMap()), hero)
+        assertEquals(hero, getHero(DAX))
+    }
+
+    @Test
+    fun `the hero name is case-insensitive`() {
+        depositGold(HeroName.of("aria"), gold(100))
+        depositGold(HeroName.of("ARIA"), gold(200))
+
+        assertEquals(Hero(ARIA, gold(300), emptyMap()), getHero(ARIA))
     }
 }

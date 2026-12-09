@@ -1,6 +1,7 @@
 package me.yuri.domain_primitives_in_kotlin.shop.usecase
 
 import me.yuri.domain_primitives_in_kotlin.shop.domain.Hero
+import me.yuri.domain_primitives_in_kotlin.shop.domain.HeroName
 import me.yuri.domain_primitives_in_kotlin.shop.domain.STARTING_GOLD
 import me.yuri.domain_primitives_in_kotlin.shop.persistence.ShopRepository
 import org.springframework.stereotype.Service
@@ -12,6 +13,6 @@ import org.springframework.stereotype.Service
 @Service
 class GetHero(private val repository: ShopRepository) {
 
-    operator fun invoke(name: String): Hero =
+    operator fun invoke(name: HeroName): Hero =
         repository.findHero(name) ?: Hero(name = name, gold = STARTING_GOLD, inventory = emptyMap())
 }

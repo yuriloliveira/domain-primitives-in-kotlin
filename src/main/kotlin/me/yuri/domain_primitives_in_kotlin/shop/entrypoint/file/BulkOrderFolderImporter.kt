@@ -1,5 +1,6 @@
 package me.yuri.domain_primitives_in_kotlin.shop.entrypoint.file
 
+import me.yuri.domain_primitives_in_kotlin.shop.domain.OrderId
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component
 import java.nio.file.Files
@@ -10,7 +11,7 @@ import kotlin.io.path.name
 
 data class OrderFileResult(
     val fileName: String,
-    val orderId: String? = null,
+    val orderId: OrderId? = null,
     val lines: List<OrderLineResult> = emptyList(),
     val alreadyProcessed: Boolean = false,
     val error: String? = null,

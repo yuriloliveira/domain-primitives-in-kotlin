@@ -1,6 +1,12 @@
 package me.yuri.domain_primitives_in_kotlin.shop.entrypoint.file
 
 import me.yuri.domain_primitives_in_kotlin.shop.usecase.GetHero
+import me.yuri.domain_primitives_in_kotlin.shop.usecase.ARIA
+import me.yuri.domain_primitives_in_kotlin.shop.usecase.HEALING_POTION
+import me.yuri.domain_primitives_in_kotlin.shop.usecase.quantity
+import org.junit.jupiter.api.BeforeEach
+import me.yuri.domain_primitives_in_kotlin.shop.usecase.DepositGold
+import me.yuri.domain_primitives_in_kotlin.shop.usecase.gold
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.springframework.beans.factory.annotation.Autowired
@@ -20,7 +26,14 @@ import kotlin.test.assertTrue
 class BulkOrderFolderImporterTest(
     @Autowired private val importer: BulkOrderImporter,
     @Autowired private val getHero: GetHero,
+    @Autowired private val depositGold: DepositGold,
 ) {
+
+    /** Gold can never be negative, so the heroes need gold to buy anything. Deposits need no password. */
+    @BeforeEach
+    fun heroesHaveGold() {
+        depositGold(ARIA, gold(10_000))
+    }
 
     @TempDir
     lateinit var ordersDirectory: Path
@@ -31,8 +44,8 @@ class BulkOrderFolderImporterTest(
 
     @Test
     fun `processes every file in the folder and ignores hidden files`() {
-        drop("a.csv", "orderId=order-a", "heroName,itemId,quantity", "Aria,healing-potion,1")
-        drop("b.csv", "orderId=order-b", "heroName,itemId,quantity", "Aria,healing-potion,not-a-number")
+        drop("a.csv", "orderId=2026-12-01-guild-a", "heroName,itemId,quantity", "Aria,healing-potion,1")
+        drop("b.csv", "orderId=2026-12-01-guild-b", "heroName,itemId,quantity", "Aria,healing-potion,not-a-number")
         drop(".gitkeep")
 
         val results = folderImporter.importAll()
@@ -44,7 +57,7 @@ class BulkOrderFolderImporterTest(
 
     @Test
     fun `leaves the files in place, but places each order only once`() {
-        drop("orders.csv", "orderId=order-1", "heroName,itemId,quantity", "Aria,healing-potion,2")
+        drop("orders.csv", "orderId=2026-12-01-guild", "heroName,itemId,quantity", "Aria,healing-potion,2")
 
         val first = folderImporter.importAll().single()
         val second = folderImporter.importAll().single()
@@ -54,7 +67,7 @@ class BulkOrderFolderImporterTest(
         assertTrue(second.alreadyProcessed)
         assertEquals(emptyList(), second.lines)
         assertTrue(ordersDirectory.resolve("orders.csv").exists())
-        assertEquals(mapOf("healing-potion" to 2), getHero("Aria").inventory)
+        assertEquals(mapOf(HEALING_POTION to quantity(2)), getHero(ARIA).inventory)
     }
 
     @Test
@@ -65,7 +78,7 @@ class BulkOrderFolderImporterTest(
 
         assertFalse(result.succeeded)
         assertTrue(result.error.orEmpty().contains("orderId="))
-        assertEquals(emptyMap(), getHero("Aria").inventory)
+        assertEquals(emptyMap(), getHero(ARIA).inventory)
     }
 
     private fun drop(name: String, vararg lines: String) {

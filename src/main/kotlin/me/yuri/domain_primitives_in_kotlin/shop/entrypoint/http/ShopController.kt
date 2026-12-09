@@ -1,7 +1,12 @@
 package me.yuri.domain_primitives_in_kotlin.shop.entrypoint.http
 
+import me.yuri.domain_primitives_in_kotlin.shop.domain.Gold
 import me.yuri.domain_primitives_in_kotlin.shop.domain.Hero
+import me.yuri.domain_primitives_in_kotlin.shop.domain.HeroName
 import me.yuri.domain_primitives_in_kotlin.shop.domain.Item
+import me.yuri.domain_primitives_in_kotlin.shop.domain.ItemId
+import me.yuri.domain_primitives_in_kotlin.shop.domain.Password
+import me.yuri.domain_primitives_in_kotlin.shop.domain.Quantity
 import me.yuri.domain_primitives_in_kotlin.shop.domain.Receipt
 import me.yuri.domain_primitives_in_kotlin.shop.domain.WrongPasswordException
 import me.yuri.domain_primitives_in_kotlin.shop.usecase.BuyItem
@@ -49,22 +54,32 @@ class ShopController(
     fun listItems(): List<Item> = listItems.invoke()
 
     @GetMapping("/heroes/{name}")
-    fun getHero(@PathVariable name: String): Hero = getHero.invoke(name)
+    fun getHero(@PathVariable name: String): Hero = getHero.invoke(HeroName.of(name))
 
     @PostMapping("/purchases")
     fun buyItem(@RequestBody request: PurchaseRequest): Receipt =
-        buyItem.invoke(request.heroName, request.password, request.itemId, request.quantity)
+        buyItem.invoke(
+            HeroName.of(request.heroName),
+            Password.of(request.password),
+            ItemId(request.itemId),
+            Quantity(request.quantity),
+        )
 
     @PostMapping("/deposits")
     fun deposit(@RequestBody request: DepositRequest): Hero =
-        depositGold(request.heroName, request.amount)
+        depositGold(HeroName.of(request.heroName), Gold(request.amount))
 
     @PostMapping("/withdrawals")
     fun withdraw(@RequestBody request: WithdrawalRequest): Hero =
-        withdrawGold(request.heroName, request.password, request.amount)
+        withdrawGold(HeroName.of(request.heroName), Password.of(request.password), Gold(request.amount))
 
     /** The message names the hero, never the password that was given. */
     @ExceptionHandler(WrongPasswordException::class)
     fun wrongPassword(e: WrongPasswordException): ProblemDetail =
         ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, e.message)
+
+    /** A value that breaks a business rule. The message states the rule, never the value that was given. */
+    @ExceptionHandler(IllegalArgumentException::class)
+    fun invalidValue(e: IllegalArgumentException): ProblemDetail =
+        ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.message)
 }

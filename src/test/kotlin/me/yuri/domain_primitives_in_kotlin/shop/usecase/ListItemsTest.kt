@@ -14,6 +14,6 @@ class ListItemsTest(@Autowired private val listItems: ListItems) {
 
     @Test
     fun `lists the catalog stored in the database, cheapest first`() {
-        assertEquals(listOf("healing-potion", "iron-sword", "dragon-shield"), listItems().map { it.id })
+        assertEquals(listOf("healing-potion", "iron-sword", "dragon-shield"), listItems().map { it.id.value })
     }
 }

@@ -47,6 +47,7 @@ Technical configuration that is not part of the shop itself. `H2ConsoleDefaultCo
 
 ### shop.domain
 The heart of the shop: its concepts (`Hero`, `Item`, `Receipt`) and any rules that belong to the domain of the shop.
+The business rules are enforced by domain primitives (`HeroName`, `Gold`, `Quantity`, `ItemId`, `Password`, `OrderId`): small value types that can only hold valid values, so every entrypoint gets the same rules.
 
 ### shop.usecase
 Any use cases that the shop offers (e.g., purchases, listing hero details).
