@@ -4,8 +4,8 @@ package me.yuri.domain_primitives_in_kotlin.shop.domain
  * The name a hero chose: letters only, at least 3 of them (business rule 1).
  * Case-insensitive: `aria`, `ARIA` and `Aria` are the same hero, always stored and shown as `Aria`.
  */
-@JvmInline
-value class HeroName private constructor(val value: String) {
+@ConsistentCopyVisibility
+data class HeroName private constructor(val value: String) {
     override fun toString() = value
 
     companion object {

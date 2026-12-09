@@ -8,8 +8,8 @@ import java.security.MessageDigest
  *
  * Never shown: [toString] hides it, and [reveal] is the only way to read it.
  */
-@JvmInline
-value class Password private constructor(private val value: String) {
+@ConsistentCopyVisibility
+data class Password private constructor(private val value: String) {
     override fun toString() = "Password(****)"
 
     /** Compares in constant time, so the response time doesn't tell how much of the password was right. */

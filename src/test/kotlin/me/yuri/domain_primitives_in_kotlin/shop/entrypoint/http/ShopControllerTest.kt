@@ -108,6 +108,14 @@ class ShopControllerTest(
         }
     }
 
+    @Test
+    fun `rejects a hero name that exceeds the length limit`() {
+        mvc.get("/heroes/${"a".repeat(101)}").andExpect {
+            status { isBadRequest() }
+            jsonPath("$.detail") { value("A hero name can have at most 100 letters") }
+        }
+    }
+
     private fun post(path: String, json: String) =
         mvc.post(path) {
             contentType = MediaType.APPLICATION_JSON

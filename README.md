@@ -64,6 +64,9 @@ Entrypoints to the application. Currently, there are two possible entrypoints:
 
 Each entrypoint must have its own package.
 
+The HTTP entrypoint registers a Jackson module for the domain's data-class primitives: hero names are JSON strings and are validated and normalized when read.
+Passwords are validated when read, but cannot be serialized, including as JSON object keys. Other domain data classes use the Kotlin Jackson module.
+
 ### shop.persistence
 Persistence of shop data. Anything that is responsible for storing and reading shop data must be inside this package.
 

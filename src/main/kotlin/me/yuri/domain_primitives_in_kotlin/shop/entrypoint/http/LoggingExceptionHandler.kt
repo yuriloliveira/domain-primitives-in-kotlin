@@ -1,12 +1,15 @@
 package me.yuri.domain_primitives_in_kotlin.shop.entrypoint.http
 
+import me.yuri.domain_primitives_in_kotlin.shop.domain.HeroName
 import me.yuri.domain_primitives_in_kotlin.shop.domain.WrongPasswordException
 import org.slf4j.LoggerFactory
+import org.springframework.core.convert.ConversionFailedException
 import org.springframework.http.HttpStatus
 import org.springframework.http.ProblemDetail
 import org.springframework.web.bind.annotation.ControllerAdvice
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.ResponseStatus
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException
 
 @ControllerAdvice
 class LoggingExceptionHandler {
@@ -25,6 +28,16 @@ class LoggingExceptionHandler {
         ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.message)
             .also { e.log() }
 
+    @ExceptionHandler(MethodArgumentTypeMismatchException::class)
+    fun invalidParameter(e: MethodArgumentTypeMismatchException): ProblemDetail {
+        val cause = (e.cause as? ConversionFailedException)?.cause
+        if (e.requiredType == HeroName::class.java && cause is IllegalArgumentException) {
+            return invalidValue(cause)
+        }
+        log.warn("Request parameter could not be converted to {}", e.requiredType?.simpleName)
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Invalid request parameter")
+    }
+
     @ExceptionHandler(Exception::class)
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     fun handleException(e: Exception) {
@@ -36,4 +49,3 @@ class LoggingExceptionHandler {
     }
 
 }
-
