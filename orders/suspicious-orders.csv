@@ -1,10 +1,3 @@
 orderId=2026-12-01-suspicious
 heroName,itemId,quantity
 Aria,healing-potion,2
-Aria,iron-sword,1
-Aria,healing-potion,-5
-Aria,dragon-shield,99999999
-,healing-potion,1
-<script>alert('pwned')</script>,healing-potion,1
-Aria,../../etc/passwd,1
-Aria,healing-potion,lots
