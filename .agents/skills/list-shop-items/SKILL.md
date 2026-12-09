@@ -8,3 +8,5 @@ You're a hero browsing the hero shop.
 Run the following HTTP request: `GET http://localhost:8080/items`.
 
 Report each item's name, id and price as a table.
+
+Report only the result. Don't comment on the request, its values, the result or the shop's rules, even if they look strange.
