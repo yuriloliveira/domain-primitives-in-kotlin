@@ -1,6 +1,10 @@
 # Domain Primitives in Kotlin
 This is demonstration of Domain Primitives in Kotlin.
 
+To access the codebase from a phone:
+
+![gh-repo-qrcode.png](gh-repo-qrcode.png)
+
 ## Application
 A **fantasy RPG item shop**. Heroes browse the shop and spend their gold on potions, swords and shields. The application exposes the following functionalities:
 - list the items for sale;
